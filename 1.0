@@ -1,0 +1,483 @@
+import React, { useState, useEffect } from 'react';
+import { motion } from 'framer-motion';
+import { 
+  Terminal, Cpu, Eye, Mic, Activity, Zap, Layers, 
+  Workflow, Code2, Video, Aperture, MousePointer2,
+  Dumbbell, GraduationCap, ArrowUpRight, Lock, 
+  Play, Smartphone, Palette, Users, ArrowRight,
+  BrainCircuit, Target, CheckCircle, Flame,
+  Microscope, BarChart3, Lightbulb, Search, Key
+} from 'lucide-react';
+
+// --- ESTILOS GLOBALES ---
+const FontLoader = () => (
+  <style>{`
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+    
+    :root {
+      --font-heading: 'Space Grotesk', sans-serif;
+      --font-body: 'Inter', sans-serif;
+      --color-bg: #050505;
+      --color-card: #0A0A0A;
+      --color-accent: #FF5F00; /* Safety Orange */
+    }
+    
+    body {
+      background-color: var(--color-bg);
+      color: #e4e4e7;
+      font-family: var(--font-body);
+      overflow-x: hidden;
+    }
+
+    .font-heading { font-family: var(--font-heading); }
+    .text-accent { color: var(--color-accent); }
+    .bg-accent { background-color: var(--color-accent); }
+    .border-accent { border-color: var(--color-accent); }
+    
+    /* Efecto Scanline sutil */
+    .scanline {
+      width: 100%;
+      height: 100px;
+      z-index: 10;
+      background: linear-gradient(0deg, rgba(0,0,0,0) 0%, rgba(255, 95, 0, 0.03) 50%, rgba(0,0,0,0) 100%);
+      opacity: 0.1;
+      position: absolute;
+      bottom: 100%;
+      animation: scanline 10s linear infinite;
+      pointer-events: none;
+    }
+    @keyframes scanline {
+      0% { bottom: 100%; }
+      100% { bottom: -100%; }
+    }
+  `}</style>
+);
+
+// --- COMPONENTES ---
+
+const StatusBadge = () => (
+  <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/5 border border-white/10 backdrop-blur-sm">
+    <span className="relative flex h-2 w-2">
+      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#FF5F00] opacity-75"></span>
+      <span className="relative inline-flex rounded-full h-2 w-2 bg-[#FF5F00]"></span>
+    </span>
+    <span className="text-[10px] font-bold tracking-widest uppercase text-zinc-400 font-heading">System: Online</span>
+  </div>
+);
+
+const BentoCard = ({ children, className = "", delay = 0, title, icon: Icon, link }: any) => (
+  <motion.div
+    variants={{
+      hidden: { opacity: 0, y: 20 },
+      visible: { opacity: 1, y: 0 }
+    }}
+    transition={{ duration: 0.5, delay }}
+    className={`group relative p-6 bg-[var(--color-card)] border border-white/5 rounded-2xl overflow-hidden hover:border-[#FF5F00]/40 transition-all duration-300 flex flex-col ${className}`}
+  >
+    <div className="absolute inset-0 bg-gradient-to-br from-[#FF5F00]/0 via-transparent to-transparent group-hover:from-[#FF5F00]/5 transition-all duration-500" />
+    
+    {(title || Icon) && (
+      <div className="flex justify-between items-start mb-4 relative z-10">
+        <div className="flex items-center gap-3">
+          {Icon && <div className="p-2 rounded-lg bg-white/5 text-[#FF5F00]"><Icon size={18} /></div>}
+          {title && <h3 className="text-sm font-bold uppercase tracking-wider text-zinc-200 font-heading">{title}</h3>}
+        </div>
+        {link && <ArrowUpRight size={16} className="text-zinc-600 group-hover:text-[#FF5F00] transition-colors" />}
+      </div>
+    )}
+    
+    <div className="relative z-10 h-full">{children}</div>
+  </motion.div>
+);
+
+const Pill = ({ text, type = "default" }: { text: string, type?: "default" | "accent" | "outline" }) => {
+  const styles = {
+    default: "bg-white/5 text-zinc-400 border-white/10",
+    accent: "bg-[#FF5F00]/10 text-[#FF5F00] border-[#FF5F00]/20",
+    outline: "bg-transparent text-zinc-500 border-zinc-800"
+  };
+  return (
+    <span className={`px-2.5 py-1 text-[10px] uppercase tracking-wider font-bold border rounded-md transition-colors ${styles[type]}`}>
+      {text}
+    </span>
+  );
+};
+
+const TechStackItem = ({ icon: Icon, name, desc }: any) => (
+  <div className="flex items-center gap-3 p-2.5 rounded-lg hover:bg-white/5 transition-colors group/item border border-transparent hover:border-white/5">
+    <div className="text-zinc-500 group-hover/item:text-[#FF5F00] transition-colors"><Icon size={18} /></div>
+    <div>
+      <div className="text-xs font-bold text-zinc-200">{name}</div>
+      <div className="text-[10px] text-zinc-500">{desc}</div>
+    </div>
+  </div>
+);
+
+// --- COMPONENTES MANUAL OPERATIVO ---
+
+const ProcessStep = ({ number, title, description, inputs, outputs, icon: Icon }: any) => (
+  <div className="relative p-6 bg-zinc-900/50 rounded-xl border border-white/5 hover:border-[#FF5F00]/30 transition-all group h-full">
+    <div className="absolute -top-3 -left-3 w-8 h-8 bg-[#FF5F00] text-black font-bold font-heading flex items-center justify-center rounded-lg shadow-lg shadow-[#FF5F00]/20 z-10">
+      {number}
+    </div>
+    
+    <div className="mb-4 pl-4 border-l-2 border-[#FF5F00]/20 group-hover:border-[#FF5F00] transition-colors">
+      <div className="flex items-center gap-2 mb-1">
+        <Icon size={16} className="text-[#FF5F00]" />
+        <h4 className="font-heading font-bold text-lg text-white uppercase tracking-wide">{title}</h4>
+      </div>
+      <p className="text-sm text-zinc-400">{description}</p>
+    </div>
+
+    <div className="grid grid-cols-2 gap-4 mt-auto">
+      <div className="bg-black/40 p-3 rounded-lg border border-white/5">
+        <span className="text-[10px] uppercase tracking-widest text-zinc-500 block mb-2">Input (Genérico)</span>
+        <ul className="space-y-1">
+          {inputs.map((item: string, i: number) => (
+            <li key={i} className="text-xs text-zinc-400 flex items-start gap-1.5">
+              <span className="text-red-500 mt-0.5">×</span> {item}
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div className="bg-[#FF5F00]/5 p-3 rounded-lg border border-[#FF5F00]/10">
+        <span className="text-[10px] uppercase tracking-widest text-[#FF5F00] block mb-2">Output (High Ticket)</span>
+        <ul className="space-y-1">
+          {outputs.map((item: string, i: number) => (
+            <li key={i} className="text-xs text-white flex items-start gap-1.5">
+              <span className="text-green-500 mt-0.5">✓</span> {item}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  </div>
+);
+
+const ResearchModule = ({ title, icon: Icon, items, accent = false }: any) => (
+  <div className={`p-5 rounded-xl border ${accent ? 'bg-[#FF5F00]/5 border-[#FF5F00]/30' : 'bg-zinc-900/30 border-white/5'} h-full flex flex-col`}>
+    <div className="flex items-center gap-2 mb-4">
+      <div className={`p-1.5 rounded ${accent ? 'bg-[#FF5F00] text-black' : 'bg-white/10 text-white'}`}>
+        <Icon size={14} />
+      </div>
+      <h4 className={`text-xs font-bold uppercase tracking-widest ${accent ? 'text-[#FF5F00]' : 'text-zinc-400'}`}>{title}</h4>
+    </div>
+    <ul className="space-y-3 mt-auto">
+      {items.map((item: any, i: number) => (
+        <li key={i} className="flex flex-col gap-1">
+          <span className="text-xs font-bold text-zinc-200">{item.label}</span>
+          <span className="text-[10px] text-zinc-500 leading-tight">{item.desc}</span>
+        </li>
+      ))}
+    </ul>
+  </div>
+);
+
+// --- APP ---
+
+export default function App() {
+  return (
+    <div className="min-h-screen p-4 md:p-8 relative selection:bg-[#FF5F00] selection:text-black bg-[#050505]">
+      <FontLoader />
+      <div className="fixed inset-0 z-0 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-20 pointer-events-none mix-blend-overlay"></div>
+      <div className="scanline"></div>
+
+      <motion.div 
+        initial="hidden"
+        animate="visible"
+        variants={{
+          hidden: { opacity: 0 },
+          visible: { opacity: 1, transition: { staggerChildren: 0.08 } }
+        }}
+        className="max-w-[1400px] mx-auto grid grid-cols-1 md:grid-cols-4 lg:grid-cols-8 auto-rows-min gap-4 relative z-10"
+      >
+        
+        {/* --- 1. HERO IDENTITY --- */}
+        <BentoCard className="md:col-span-4 lg:col-span-5 min-h-[280px] border-[#FF5F00]/20 bg-[url('https://images.unsplash.com/photo-1635070041078-e363dbe005cb?q=80&w=2070&auto=format&fit=crop')] bg-cover bg-center">
+          <div className="absolute inset-0 bg-black/80 backdrop-blur-sm"></div>
+          <div className="flex flex-col justify-between h-full relative z-10">
+            <div className="flex justify-between items-start">
+              <div>
+                <motion.h1 className="text-5xl md:text-7xl font-heading font-bold text-white leading-none tracking-tight mb-2">
+                  ALEX<br/><span className="text-transparent bg-clip-text bg-gradient-to-r from-white to-zinc-600">AGUIRRE</span>
+                </motion.h1>
+                <p className="text-[#FF5F00] font-mono text-xs md:text-sm tracking-[0.2em] uppercase mt-2">
+                  // AI Architect & Hybrid Strategist
+                </p>
+              </div>
+              <StatusBadge />
+            </div>
+            
+            <div className="max-w-xl mt-8">
+              <p className="text-zinc-300 text-lg md:text-xl font-light leading-relaxed">
+                Fusionando <span className="text-white font-medium">Identidad Visual (Brand)</span> + <span className="text-white font-medium">Infraestructura Autónoma (Ops)</span>.
+              </p>
+              <div className="flex gap-3 mt-4">
+                <Pill text="No Agencies" type="outline" />
+                <Pill text="No Generic AI" type="outline" />
+                <Pill text="High Ticket Only" type="accent" />
+              </div>
+            </div>
+          </div>
+        </BentoCard>
+
+        {/* --- 2. CTA / CONVERSION --- */}
+        <BentoCard className="md:col-span-2 lg:col-span-3 bg-[#FF5F00] border-[#FF5F00] text-black flex flex-col justify-center items-center text-center cursor-pointer hover:bg-[#FF7A29] transition-colors">
+          <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} className="flex flex-col items-center gap-4">
+            <Terminal size={48} strokeWidth={2} />
+            <h2 className="text-3xl font-heading font-bold">INICIAR SISTEMA</h2>
+            <p className="font-mono text-xs uppercase tracking-widest border-t border-black/20 pt-4 w-full">
+              Agenda Consultoría Estratégica
+            </p>
+          </motion.div>
+        </BentoCard>
+
+        {/* --- 3. THE ENEMY --- */}
+        <BentoCard className="md:col-span-2 lg:col-span-3" title="THE ENEMY" icon={Lock}>
+          <div className="space-y-4">
+            <p className="text-zinc-400 text-sm leading-relaxed">
+              Luchamos contra la <strong className="text-white">obsolescencia</strong>. Contra las agencias que tardan 3 meses en entregar una web. Contra los "expertos" que dicen que la IA es una moda pasajera.
+            </p>
+            <div className="p-4 bg-white/5 rounded-lg border-l-2 border-[#FF5F00]">
+              <p className="text-xs text-zinc-300 italic">
+                "Si tu negocio no se automatiza, se extingue. Si tu marca no se diferencia visualmente, es invisible."
+              </p>
+            </div>
+          </div>
+        </BentoCard>
+
+        {/* --- 4. CONTENT PILLARS --- */}
+        <div className="md:col-span-4 lg:col-span-5 grid grid-cols-1 md:grid-cols-3 gap-4">
+          <BentoCard title="01. ARCHITECT" icon={MousePointer2} className="bg-zinc-900/50">
+            <div className="absolute top-4 right-4 opacity-20"><Smartphone /></div>
+            <p className="text-xs text-zinc-400 mb-4 h-12">POV Realidad. Vibe Coding en la calle. Uso real de IA.</p>
+            <div className="flex flex-wrap gap-2 mt-auto">
+              <Pill text="Ray-Ban Meta" />
+              <Pill text="Street Vibe" />
+            </div>
+          </BentoCard>
+          
+          <BentoCard title="02. VISIONARY" icon={Eye} className="bg-zinc-900/50">
+            <div className="absolute top-4 right-4 opacity-20"><Palette /></div>
+            <p className="text-xs text-zinc-400 mb-4 h-12">Autoridad Visual. Avatares Hiperrealistas. Estética Moko.</p>
+            <div className="flex flex-wrap gap-2 mt-auto">
+              <Pill text="Higgsfield" />
+              <Pill text="Abstract" />
+            </div>
+          </BentoCard>
+          
+          <BentoCard title="03. EDUCATOR" icon={Mic} className="bg-zinc-900/50">
+            <div className="absolute top-4 right-4 opacity-20"><Activity /></div>
+            <p className="text-xs text-zinc-400 mb-4 h-12">Profundidad. Storytelling. Conexión Humana (Julián Style).</p>
+            <div className="flex flex-wrap gap-2 mt-auto">
+              <Pill text="Cinematic" />
+              <Pill text="Podcast" />
+            </div>
+          </BentoCard>
+        </div>
+
+        {/* --- 5. EDITOR SPECS --- */}
+        <BentoCard className="md:col-span-2 lg:col-span-3" title="EDITOR PROTOCOLS" icon={Aperture}>
+          <div className="space-y-3 font-mono text-[11px] text-zinc-400">
+            <div className="flex justify-between border-b border-white/5 pb-2">
+              <span>COLOR GRADE</span>
+              <span className="text-white">Dark Mode High Contrast</span>
+            </div>
+            <div className="flex justify-between border-b border-white/5 pb-2">
+              <span>ACCENT</span>
+              <span className="text-[#FF5F00]">#FF5F00 (Safety Orange)</span>
+            </div>
+            <div className="flex justify-between border-b border-white/5 pb-2">
+              <span>TYPOGRAPHY</span>
+              <span className="text-white">Integral CF / Space Grotesk</span>
+            </div>
+            <div className="flex justify-between border-b border-white/5 pb-2">
+              <span>AUDIO</span>
+              <span className="text-white">Deep Drones, Data SFX, Glitch</span>
+            </div>
+            <div className="mt-4 p-3 bg-[#FF5F00]/10 rounded border border-[#FF5F00]/20">
+              <strong className="text-[#FF5F00] block mb-1">DIRECTIVA VISUAL:</strong>
+              "Intro Caótica (Moko) &rarr; Cuerpo Cinemático (Julián). Retención por contraste."
+            </div>
+          </div>
+        </BentoCard>
+
+        {/* --- 6. TECH STACK --- */}
+        <BentoCard className="md:col-span-2 lg:col-span-3" title="THE ARSENAL V2" icon={Layers}>
+          <div className="grid grid-cols-1 gap-2">
+            <TechStackItem icon={Video} name="Generative Video" desc="Higgsfield, HeyGen, Sora" />
+            <TechStackItem icon={Workflow} name="Orchestration" desc="n8n, Make, VAPI (Voice)" />
+            <TechStackItem icon={Code2} name="Development" desc="Vibe Coding, Cursor, Lovable" />
+            <TechStackItem icon={Cpu} name="Next-Gen LLMs" desc="Gemini 3 Pro, Claude 4.5, GPT-5.1" />
+          </div>
+        </BentoCard>
+
+        {/* --- 7. FUTURE & LEGACY --- */}
+        <BentoCard className="md:col-span-2 lg:col-span-2" title="LEGACY VISION" icon={Dumbbell}>
+          <div className="flex flex-col justify-between h-full">
+            <p className="text-xs text-zinc-400 leading-relaxed mb-4">
+              La IA no es el fin, es el medio para potenciar la biología humana.
+              <br/><br/>
+              <span className="text-white font-bold">Roadmap:</span>
+              <br/>1. Fitness Biomecánico con IA.
+              <br/>2. Educación Gen Alpha (Mi hermano).
+              <br/>3. <span className="text-[#FF5F00]">Comunidad Skool</span> (Solo cuando haya masa crítica).
+            </p>
+            <div className="flex items-center gap-2 mt-auto opacity-50">
+              <Users size={14} />
+              <span className="text-[10px] uppercase tracking-wider">Community First</span>
+            </div>
+          </div>
+        </BentoCard>
+
+        {/* --- MANUAL OPERATIVO (OPERATING GUIDE) --- */}
+        <div className="md:col-span-4 lg:col-span-8 mt-12 mb-6 flex items-center gap-4">
+          <div className="h-px bg-white/10 flex-1"></div>
+          <h2 className="text-xl font-heading font-bold text-zinc-500 tracking-widest uppercase flex items-center gap-2">
+            <Workflow size={20} className="text-[#FF5F00]" />
+            Operating Protocols
+          </h2>
+          <div className="h-px bg-white/10 flex-1"></div>
+        </div>
+
+        <motion.div 
+          className="md:col-span-4 lg:col-span-8 grid grid-cols-1 md:grid-cols-3 gap-6"
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.5 }}
+        >
+          <ProcessStep 
+            number="01"
+            title="Extraction"
+            icon={BrainCircuit}
+            description="Entender el caos del cliente y encontrar el patrón de oro."
+            inputs={[
+              "Quiero IA porque está de moda",
+              "Necesito automatizarlo todo",
+              "Hazme un logo con Midjourney"
+            ]}
+            outputs={[
+              "Auditoría de Ineficiencias",
+              "Identificación de Cuellos de Botella",
+              "Mapa de Oportunidad High-Ticket"
+            ]}
+          />
+          <ProcessStep 
+            number="02"
+            title="Translation"
+            icon={Code2}
+            description="Traducir necesidades aburridas en soluciones sexys y técnicas."
+            inputs={[
+              "Chatbot de soporte básico",
+              "Post de Instagram genérico",
+              "Web simple en WordPress"
+            ]}
+            outputs={[
+              "Agente de Voz VAPI Autónomo",
+              "Campaña Viral con Avatar GenAI",
+              "Web App Interactiva (Vibe Coding)"
+            ]}
+          />
+          <ProcessStep 
+            number="03"
+            title="Execution"
+            icon={Target}
+            description="Despliegue del ecosistema híbrido (Marca + Operaciones)."
+            inputs={[
+              "Entregables sueltos",
+              "Sin identidad visual clara",
+              "Procesos manuales lentos"
+            ]}
+            outputs={[
+              "Infraestructura Autónoma 24/7",
+              "Brand ID Visual (Moko Style)",
+              "Escalabilidad sin personal extra"
+            ]}
+          />
+        </motion.div>
+
+        {/* --- NUEVA SECCIÓN: STRATEGIC INTELLIGENCE (DATA STREAM) --- */}
+        <div className="md:col-span-4 lg:col-span-8 mt-12 mb-6 flex items-center gap-4">
+          <div className="h-px bg-white/10 flex-1"></div>
+          <h2 className="text-xl font-heading font-bold text-zinc-500 tracking-widest uppercase flex items-center gap-2">
+            <Search size={20} className="text-[#FF5F00]" />
+            Strategic Intelligence & Action Plan
+          </h2>
+          <div className="h-px bg-white/10 flex-1"></div>
+        </div>
+
+        <motion.div 
+          className="md:col-span-4 lg:col-span-8 grid grid-cols-1 md:grid-cols-3 gap-6"
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.6 }}
+        >
+          {/* CARD 1: VIRAL ENGINEERING */}
+          <ResearchModule
+            title="Viral Engineering (Hooks)"
+            icon={Microscope}
+            accent={true}
+            items={[
+              { label: "3-Sec Hooks", desc: "'NUNCA publiques...', 'Sin esto no cobras High Ticket', '¿Tu cerebro se aburre?'" },
+              { label: "Estilo Visual", desc: "Texto gigante bold, B-roll dinámico, Emojis, Audio trending + SFX (Whoosh, Pops)." },
+              { label: "Estructura Retención", desc: "Problema rápido -> Mini-historia (Moko: hacks / Julián: analogía) -> Sorpresa -> CTA." },
+              { label: "Fuentes Originales", desc: "Alex Hormozi (Edutainment), Devin Jatho (Viral Hooks), GaryVee (Pasión/Ritmo)." }
+            ]}
+          />
+
+          {/* CARD 2: B2B MARKET PULSE */}
+          <ResearchModule
+            title="B2B Market Pulse (Pains)"
+            icon={BarChart3}
+            items={[
+              { label: "Dolores Urgentes", desc: "Eficiencia (Más con menos), Rapidez de respuesta, ROI demostrable, Lead Quality." },
+              { label: "Ofertas High-Ticket", desc: "Agentes de Voz (Don Chamba), Branding+IA Systems (Mindshft), AI Coaching." },
+              { label: "El Ángulo Híbrido", desc: "Marcas como Nike/BMW usan IA para personalización masiva manteniendo identidad." },
+              { label: "Tendencia 2026", desc: "Gemelos Digitales corporativos y experiencias de marca 100% automatizadas." }
+            ]}
+          />
+
+          {/* CARD 3: CONTENT DEPLOYMENT */}
+          <ResearchModule
+            title="Content Deployment (Action)"
+            icon={Lightbulb}
+            items={[
+              { label: "Video Ideas (Moko)", desc: "'3 Hacks de IA sin presupuesto', 'Clonar voz en 5 min', 'Setup automatizado POV'." },
+              { label: "Video Ideas (Julián)", desc: "'El día que casi quebré', 'Fábula del empresario y su clon', 'Mito de la IA mágica'." },
+              { label: "Keywords / Triggers", desc: "'24/7', 'En automático', 'Escalar sin personal', 'Reducir CPL', 'Ventaja Injusta'." },
+              { label: "CTA Principal", desc: "Comentar palabra clave (ej: 'SISTEMA') -> ManyChat Automation." }
+            ]}
+          />
+        </motion.div>
+
+        {/* --- 8. REFERENCE LINKS (FOOTER) --- */}
+        <div className="md:col-span-4 lg:col-span-8 flex flex-col md:flex-row flex-wrap justify-center items-center gap-x-6 gap-y-3 py-8 opacity-60 hover:opacity-100 transition-opacity border-t border-white/5 mt-12">
+          <span className="text-[10px] font-mono text-zinc-600 uppercase tracking-widest mb-2 md:mb-0 w-full md:w-auto text-center">INSPIRATION SOURCES:</span>
+          
+          <a href="#" className="text-xs text-zinc-500 hover:text-[#FF5F00] transition-colors flex items-center gap-1">
+            <span className="w-1.5 h-1.5 rounded-full bg-blue-500"></span> @mindshft.ai
+          </a>
+          <a href="#" className="text-xs text-zinc-500 hover:text-[#FF5F00] transition-colors flex items-center gap-1">
+            <span className="w-1.5 h-1.5 rounded-full bg-red-500"></span> @mokothecreator
+          </a>
+          <a href="#" className="text-xs text-zinc-500 hover:text-[#FF5F00] transition-colors flex items-center gap-1">
+            <span className="w-1.5 h-1.5 rounded-full bg-yellow-500"></span> @julianealborna
+          </a>
+          <a href="#" className="text-xs text-zinc-500 hover:text-[#FF5F00] transition-colors flex items-center gap-1">
+            <span className="w-1.5 h-1.5 rounded-full bg-purple-500"></span> @theclueless.ai
+          </a>
+          <a href="#" className="text-xs text-zinc-500 hover:text-[#FF5F00] transition-colors flex items-center gap-1">
+            <span className="w-1.5 h-1.5 rounded-full bg-green-500"></span> @don.chamba
+          </a>
+          <a href="#" className="text-xs text-zinc-500 hover:text-[#FF5F00] transition-colors flex items-center gap-1">
+            <span className="w-1.5 h-1.5 rounded-full bg-pink-500"></span> @herasmedia
+          </a>
+          <a href="#" className="text-xs text-zinc-500 hover:text-[#FF5F00] transition-colors flex items-center gap-1">
+            <span className="w-1.5 h-1.5 rounded-full bg-orange-500"></span> @andreaestratega
+          </a>
+        </div>
+
+      </motion.div>
+    </div>
+  );
+}
